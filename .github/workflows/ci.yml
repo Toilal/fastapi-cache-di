@@ -233,19 +233,25 @@ jobs:
           git config --global user.name "github-actions"
 
       - name: Bump version
+        id: version
         run: uvx --from python-semantic-release semantic-release version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Commits that call for no version (docs, chore…) reach main with nothing to
+      # publish: PyPI refuses a version it already has.
       - name: Build
+        if: steps.version.outputs.released == 'true'
         run: uv build
 
       - name: Upload to pypi
+        if: steps.version.outputs.released == 'true'
         # Trusted Publishing via the job's OIDC token (see permissions above);
         # requires a trusted publisher configured on PyPI for this repo + ci.yml.
         run: uv publish --trusted-publishing always dist/*.tar.gz dist/*.whl
 
       - name: Publish release
+        if: steps.version.outputs.released == 'true'
         run: uvx --from python-semantic-release semantic-release publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
